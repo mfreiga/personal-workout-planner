@@ -264,6 +264,28 @@ const CSS = `
 .cb-logdel:hover{ color:var(--red); }
 .cb-logfine{ margin:8px 0 0; color:var(--faint); font-size:11.5px; line-height:1.5; }
 
+/* Next-day suggestion chip */
+.cb-nextchip{ display:inline-block; margin-left:7px; background:var(--green); color:#fff;
+  font-size:10px; letter-spacing:.05em; padding:1px 7px; border-radius:999px; vertical-align:1px; }
+
+/* Collapsed finished superset */
+.cb-ssdone{ display:flex; width:100%; align-items:center; gap:10px; text-align:left;
+  background:var(--green-soft); border:1px solid var(--green); border-radius:16px;
+  margin-bottom:14px; padding:13px 14px; cursor:pointer; font-family:'Inter',sans-serif; }
+.cb-ssdone-check{ color:#fff; background:var(--green); width:22px; height:22px; border-radius:999px;
+  display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; flex:0 0 auto; }
+.cb-ssdone-name{ flex:1 1 auto; font-size:13px; font-weight:600; color:var(--ink); line-height:1.35; }
+.cb-ssdone-hint{ flex:0 0 auto; color:var(--muted); font-size:10.5px; text-transform:uppercase;
+  letter-spacing:.05em; font-weight:700; }
+
+/* Calendar strip */
+.cb-cal{ display:flex; gap:3px; margin:2px 0 12px; }
+.cb-calcol{ display:flex; flex-direction:column; gap:3px; flex:1 1 0; }
+.cb-calcell{ display:block; width:100%; aspect-ratio:1; border-radius:2.5px;
+  background:var(--ink-soft); border:1px solid var(--line); box-sizing:border-box; }
+.cb-calcell.on{ background:var(--green); border-color:var(--green); }
+.cb-calcell.future{ background:transparent; border-style:dashed; }
+
 /* Focus visibility */
 .cb-root button:focus-visible, .cb-root select:focus-visible, .cb-root input:focus-visible{
   outline:2px solid var(--red); outline-offset:2px; }
@@ -282,6 +304,7 @@ export default function App() {
   const [addOpen, setAddOpen] = useState(null); // slotId currently adding
   const [addText, setAddText] = useState("");
   const [log, setLog] = useState([]);
+  const [openDone, setOpenDone] = useState({}); // finished supersets manually re-expanded
 
   // Load saved state (key may not exist yet — that just means a fresh start)
   useEffect(() => {
@@ -431,6 +454,39 @@ export default function App() {
     return log.filter((e) => new Date(e.logged_at) >= start).length;
   })();
 
+  // Calendar strip: last 12 weeks, Monday-first columns like GitHub's graph
+  const localDateKey = (d) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+  const calWeeks = (() => {
+    const trained = new Set(log.map((e) => localDateKey(new Date(e.logged_at))));
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const start = new Date(today);
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7) - 7 * 11);
+    const weeks = [];
+    for (let w = 0; w < 12; w++) {
+      const col = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(start);
+        d.setDate(start.getDate() + w * 7 + i);
+        const key = localDateKey(d);
+        col.push({ key, on: trained.has(key), future: d > today });
+      }
+      weeks.push(col);
+    }
+    return weeks;
+  })();
+
+  // Suggest the next day in the rotation, based on the last logged session
+  const nextDayKey = (() => {
+    const last = log[0];
+    if (!last || last.phase !== data.phase) return null;
+    const idx = phase.days.findIndex((d) => d.key === last.day_key);
+    if (idx === -1) return null;
+    return phase.days[(idx + 1) % phase.days.length].key;
+  })();
+
   if (!loaded) return null;
 
   return (
@@ -466,6 +522,7 @@ export default function App() {
               onClick={() => setDay(d.key)}
             >
               {d.name}
+              {d.key === nextDayKey && <span className="cb-nextchip">next</span>}
             </button>
           ))}
         </div>
@@ -522,7 +579,26 @@ export default function App() {
         </div>
 
         {/* Superset blocks */}
-        {day.blocks.map((block, bi) => (
+        {day.blocks.map((block, bi) => {
+          const blockId = `${day.key}.${bi}`;
+          const blockDone = block.every((slot, ri) => data.checks[slotId(bi, ri)]);
+          if (blockDone && !openDone[blockId]) {
+            return (
+              <button
+                key={bi}
+                className="cb-ssdone"
+                onClick={() => setOpenDone((o) => ({ ...o, [blockId]: true }))}
+              >
+                <span className="cb-ssdone-check">✓</span>
+                <span className="cb-ssdone-name">
+                  Superset {bi + 1} ·{" "}
+                  {block.map((slot, ri) => currentExercise(bi, ri, slot.def)).join(" + ")}
+                </span>
+                <span className="cb-ssdone-hint">show</span>
+              </button>
+            );
+          }
+          return (
           <div className="cb-ss" key={bi}>
             <div className="cb-sslabel">
               Superset {bi + 1} · {phase.rounds} rounds
@@ -600,7 +676,8 @@ export default function App() {
               );
             })}
           </div>
-        ))}
+          );
+        })}
 
         {/* Footer */}
         <div className="cb-foot">
@@ -616,6 +693,19 @@ export default function App() {
             <button className="cb-logbtn" onClick={logSession}>
               Log this session · {day.name}
             </button>
+            <div className="cb-cal" aria-label="Training calendar, last 12 weeks">
+              {calWeeks.map((col, wi) => (
+                <div className="cb-calcol" key={wi}>
+                  {col.map((c) => (
+                    <span
+                      key={c.key}
+                      title={c.key}
+                      className={"cb-calcell" + (c.on ? " on" : "") + (c.future ? " future" : "")}
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
             {log.length === 0 ? (
               <p className="cb-logempty">
                 No sessions yet — hit the button when you finish a workout and it lands here.
