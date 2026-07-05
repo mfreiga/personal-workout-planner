@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "./lib/supabase.js";
+import { exerciseImages } from "./exerciseImages.js";
 
 /* ------------------------------------------------------------------ *
  * COMEBACK PLAN — an interactive, swappable training tracker
@@ -264,6 +265,14 @@ const CSS = `
 .cb-logdel:hover{ color:var(--red); }
 .cb-logfine{ margin:8px 0 0; color:var(--faint); font-size:11.5px; line-height:1.5; }
 
+/* Exercise photo peek */
+.cb-peekbtn{ flex:0 0 auto; width:46px; border:1px solid var(--line); background:var(--surface);
+  border-radius:11px; cursor:pointer; color:var(--muted);
+  display:flex; align-items:center; justify-content:center; }
+.cb-peekbtn.on{ background:var(--red-soft); border-color:var(--red-line); color:var(--red); }
+.cb-peek{ display:flex; gap:8px; margin-top:9px; }
+.cb-peek img{ width:calc(50% - 4px); border-radius:10px; border:1px solid var(--line); background:#fff; }
+
 /* Next-day suggestion chip */
 .cb-nextchip{ display:inline-block; margin-left:7px; background:var(--green); color:#fff;
   font-size:10px; letter-spacing:.05em; padding:1px 7px; border-radius:999px; vertical-align:1px; }
@@ -305,6 +314,7 @@ export default function App() {
   const [addText, setAddText] = useState("");
   const [log, setLog] = useState([]);
   const [openDone, setOpenDone] = useState({}); // finished supersets manually re-expanded
+  const [peek, setPeek] = useState(null); // slotId with exercise photos open
 
   // Load saved state (key may not exist yet — that just means a fresh start)
   useEffect(() => {
@@ -608,6 +618,7 @@ export default function App() {
               const val = currentExercise(bi, ri, slot.def);
               const done = !!data.checks[id];
               const isTime = /s$/.test(slot.reps.trim());
+              const photos = exerciseImages(val);
               return (
                 <React.Fragment key={ri}>
                   <div className={"cb-row" + (done ? " done" : "")}>
@@ -631,6 +642,21 @@ export default function App() {
                           </option>
                         ))}
                       </select>
+                      {photos && (
+                        <button
+                          className={"cb-peekbtn" + (peek === id ? " on" : "")}
+                          onClick={() => setPeek(peek === id ? null : id)}
+                          aria-label={val + " photos"}
+                          aria-expanded={peek === id}
+                          title="How this exercise looks"
+                        >
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="3" y="5" width="18" height="14" rx="2" />
+                            <circle cx="9" cy="10" r="1.6" />
+                            <path d="m21 15-4.2-4.2a1.5 1.5 0 0 0-2.1 0L7 19" />
+                          </svg>
+                        </button>
+                      )}
                       <button
                         className={"cb-check" + (done ? " on" : "")}
                         onClick={() => toggleCheck(id)}
@@ -640,6 +666,12 @@ export default function App() {
                         ✓
                       </button>
                     </div>
+                    {peek === id && photos && (
+                      <div className="cb-peek">
+                        <img src={photos[0]} alt={val + " — start position"} />
+                        <img src={photos[1]} alt={val + " — end position"} />
+                      </div>
+                    )}
                     <div className="cb-add">
                       {addOpen === id ? (
                         <div className="cb-addbar">

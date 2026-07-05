@@ -6,7 +6,7 @@ A superset-based training tracker: two phases (Ease-in full-body, Build upper/lo
 
 ## Stack
 
-React + Vite, installable as a PWA (works offline after the first visit). The training log syncs to Supabase when configured; without keys it falls back to browser-only storage.
+React + Vite, installable as a PWA (works offline after the first visit). The training log syncs to Supabase when configured; without keys it falls back to browser-only storage. Exercise photos come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain) and are cached offline after first view.
 
 ## Run locally
 
