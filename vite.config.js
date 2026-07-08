@@ -3,9 +3,6 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
-  // The local project path contains " : ", which Vite's strict fs check
-  // misparses (colon 403s every request), so it's disabled for local dev.
-  server: { fs: { strict: false } },
   plugins: [
     react(),
     VitePWA({

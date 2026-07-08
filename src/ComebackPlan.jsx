@@ -122,6 +122,13 @@ const WARMUP = {
   ],
 };
 
+const localDateKey = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const byDateDesc = (a, b) => new Date(b.logged_at) - new Date(a.logged_at);
+
 const CSS = `
 @media (prefers-reduced-motion: no-preference){
   .cb-chev,.cb-check,.cb-tab,.cb-seg-btn{transition:all .18s ease;}
@@ -288,12 +295,40 @@ const CSS = `
   letter-spacing:.05em; font-weight:700; }
 
 /* Calendar strip */
-.cb-cal{ display:flex; gap:3px; margin:2px 0 12px; }
+.cb-cal{ display:flex; gap:3px; margin:2px 0 10px; }
 .cb-calcol{ display:flex; flex-direction:column; gap:3px; flex:1 1 0; }
-.cb-calcell{ display:block; width:100%; aspect-ratio:1; border-radius:2.5px;
+.cb-calcell{ display:block; width:100%; aspect-ratio:1; border-radius:2.5px; padding:0; cursor:pointer;
   background:var(--ink-soft); border:1px solid var(--line); box-sizing:border-box; }
 .cb-calcell.on{ background:var(--green); border-color:var(--green); }
 .cb-calcell.future{ background:transparent; border-style:dashed; }
+.cb-calmonths{ display:flex; gap:3px; margin-bottom:3px; }
+.cb-calmonths span{ flex:1 1 0; min-width:0; font-size:9px; font-weight:700; letter-spacing:.04em;
+  text-transform:uppercase; color:var(--faint); white-space:nowrap; overflow:visible; }
+
+/* Planner header & stats */
+.cb-planbtn{ display:flex; align-items:center; gap:7px; border:0; background:transparent;
+  padding:0; cursor:pointer; }
+.cb-stats{ margin:2px 0 12px; }
+.cb-statrow{ display:flex; justify-content:space-between; gap:10px; padding:7px 2px;
+  border-top:1px solid var(--line); font-size:13px; }
+.cb-statrow .lb{ color:var(--muted); }
+.cb-statrow .vl{ font-weight:700; }
+
+/* Manual add (workout / activity on any date) */
+.cb-addform{ display:flex; flex-direction:column; gap:8px; margin:2px 0 12px; }
+.cb-addrow{ display:flex; gap:8px; align-items:stretch; }
+.cb-addrow input[type="date"], .cb-addrow input[type="text"]{ flex:1 1 auto; min-width:0;
+  min-height:44px; border:1px solid var(--line); border-radius:10px; padding:8px 12px;
+  font-family:'Inter',sans-serif; font-size:14px; background:var(--surface); color:var(--ink); }
+.cb-typeseg{ display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+.cb-typeseg button{ border:0; background:var(--surface); color:var(--muted); cursor:pointer;
+  padding:0 13px; font-family:'Barlow Condensed',sans-serif; text-transform:uppercase;
+  letter-spacing:.03em; font-size:14px; font-weight:600; }
+.cb-typeseg button.on{ background:var(--ink); color:#fff; }
+.cb-addgo{ flex:0 0 auto; border:0; background:var(--ink); color:#fff; cursor:pointer;
+  border-radius:10px; padding:0 16px; font-weight:600; font-size:14px; }
+.cb-addcancel{ flex:0 0 auto; border:1px solid var(--line); background:var(--surface);
+  color:var(--muted); cursor:pointer; border-radius:10px; width:44px; font-size:16px; }
 
 /* Focus visibility */
 .cb-root button:focus-visible, .cb-root select:focus-visible, .cb-root input:focus-visible{
@@ -315,6 +350,12 @@ export default function App() {
   const [log, setLog] = useState([]);
   const [openDone, setOpenDone] = useState({}); // finished supersets manually re-expanded
   const [peek, setPeek] = useState(null); // slotId with exercise photos open
+  const [statsOpen, setStatsOpen] = useState(false);
+  const [addLogOpen, setAddLogOpen] = useState(false);
+  const [addDate, setAddDate] = useState(localDateKey(new Date()));
+  const [addType, setAddType] = useState("workout");
+  const [addWorkout, setAddWorkout] = useState("ease:fba");
+  const [addActivity, setAddActivity] = useState("");
 
   // Load saved state (key may not exist yet — that just means a fresh start)
   useEffect(() => {
@@ -465,9 +506,6 @@ export default function App() {
   })();
 
   // Calendar strip: last 12 weeks, Monday-first columns like GitHub's graph
-  const localDateKey = (d) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
   const calWeeks = (() => {
     const trained = new Set(log.map((e) => localDateKey(new Date(e.logged_at))));
     const today = new Date();
@@ -488,13 +526,88 @@ export default function App() {
     return weeks;
   })();
 
-  // Suggest the next day in the rotation, based on the last logged session
+  // Small month markers above the calendar, where a new month starts
+  const calMonths = calWeeks.map((col, i) => {
+    const m = +col[0].key.split("-")[1];
+    const prev = i > 0 ? +calWeeks[i - 1][0].key.split("-")[1] : 0;
+    return m !== prev ? MONTHS_SHORT[m - 1] : "";
+  });
+
+  // Suggest the next day in the rotation, based on the last logged workout
+  // (activities and other-phase sessions are skipped)
   const nextDayKey = (() => {
-    const last = log[0];
-    if (!last || last.phase !== data.phase) return null;
+    const last = log.find((e) => e.phase === data.phase);
+    if (!last) return null;
     const idx = phase.days.findIndex((d) => d.key === last.day_key);
     if (idx === -1) return null;
     return phase.days[(idx + 1) % phase.days.length].key;
+  })();
+
+  // Manually add a workout or free-form activity on any date
+  const addManualEntry = async () => {
+    const isActivity = addType === "activity";
+    const actName = addActivity.trim();
+    if (isActivity && !actName) return;
+    const [pk, dk] = addWorkout.split(":");
+    const chosenDay = (PHASES[pk]?.days || []).find((d) => d.key === dk);
+    if (!isActivity && !chosenDay) return;
+    const entry = {
+      logged_at: new Date(addDate + "T12:00:00").toISOString(),
+      phase: isActivity ? "activity" : pk,
+      day_key: isActivity ? "activity" : dk,
+      day_name: isActivity ? actName : chosenDay.name,
+      exercises: [],
+    };
+    if (supabase) {
+      const { data: row, error } = await supabase.from("workouts").insert(entry).select().single();
+      if (!error && row) {
+        setLog((l) => [row, ...l].sort(byDateDesc));
+        setAddLogOpen(false);
+        setAddActivity("");
+        return;
+      }
+    }
+    const local = [{ ...entry, id: crypto.randomUUID() }, ...log].sort(byDateDesc);
+    setLog(local);
+    localStorage.setItem(LOG_KEY, JSON.stringify(local));
+    setAddLogOpen(false);
+    setAddActivity("");
+  };
+
+  // Stats shown when tapping the "Planner" title
+  const stats = (() => {
+    const now = new Date();
+    const monthCount = log.filter((e) => {
+      const d = new Date(e.logged_at);
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    }).length;
+    const last84 = log.filter((e) => {
+      const d = new Date(e.logged_at);
+      return d <= now && now - d < 84 * 864e5;
+    }).length;
+    const perWeek = Math.round((last84 / 12) * 10) / 10;
+    const hasWeek = (ws) => {
+      const we = new Date(ws);
+      we.setDate(we.getDate() + 7);
+      return log.some((e) => {
+        const d = new Date(e.logged_at);
+        return d >= ws && d < we;
+      });
+    };
+    const ws = new Date(now);
+    ws.setHours(0, 0, 0, 0);
+    ws.setDate(ws.getDate() - ((ws.getDay() + 6) % 7));
+    // the current week may still be in progress — don't let it break the streak
+    if (!hasWeek(ws)) ws.setDate(ws.getDate() - 7);
+    let streak = 0;
+    while (hasWeek(ws)) {
+      streak++;
+      ws.setDate(ws.getDate() - 7);
+    }
+    const byName = {};
+    log.forEach((e) => (byName[e.day_name] = (byName[e.day_name] || 0) + 1));
+    const top = Object.entries(byName).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    return { total: log.length, monthCount, perWeek, streak, top };
   })();
 
   if (!loaded) return null;
@@ -719,25 +832,140 @@ export default function App() {
 
           <div className="cb-card cb-log">
             <div className="cb-loghead">
-              <span className="cb-h">Training log</span>
+              <button
+                className="cb-planbtn"
+                onClick={() => setStatsOpen((v) => !v)}
+                aria-expanded={statsOpen}
+                title="Show stats"
+              >
+                <span className="cb-h">Planner</span>
+                <span className={"cb-chev" + (statsOpen ? " open" : "")}>▼</span>
+              </button>
               <span className="cb-logcount">{weekCount} this week</span>
             </div>
+            {statsOpen && (
+              <div className="cb-stats">
+                <div className="cb-statrow">
+                  <span className="lb">Total sessions</span>
+                  <span className="vl">{stats.total}</span>
+                </div>
+                <div className="cb-statrow">
+                  <span className="lb">This month</span>
+                  <span className="vl">{stats.monthCount}</span>
+                </div>
+                <div className="cb-statrow">
+                  <span className="lb">Per week (12-week avg)</span>
+                  <span className="vl">{stats.perWeek}</span>
+                </div>
+                <div className="cb-statrow">
+                  <span className="lb">Week streak</span>
+                  <span className="vl">{stats.streak}</span>
+                </div>
+                {stats.top.length > 0 && <div className="cb-wlabel">Most logged</div>}
+                {stats.top.map(([n, c]) => (
+                  <div className="cb-statrow" key={n}>
+                    <span className="lb">{n}</span>
+                    <span className="vl">× {c}</span>
+                  </div>
+                ))}
+              </div>
+            )}
             <button className="cb-logbtn" onClick={logSession}>
               Log this session · {day.name}
             </button>
+            <div className="cb-calmonths" aria-hidden="true">
+              {calMonths.map((m, i) => (
+                <span key={i}>{m}</span>
+              ))}
+            </div>
             <div className="cb-cal" aria-label="Training calendar, last 12 weeks">
               {calWeeks.map((col, wi) => (
                 <div className="cb-calcol" key={wi}>
                   {col.map((c) => (
-                    <span
+                    <button
                       key={c.key}
                       title={c.key}
+                      aria-label={"Add entry on " + c.key}
                       className={"cb-calcell" + (c.on ? " on" : "") + (c.future ? " future" : "")}
+                      onClick={() => {
+                        setAddDate(c.key);
+                        setAddLogOpen(true);
+                      }}
                     />
                   ))}
                 </div>
               ))}
             </div>
+            {addLogOpen ? (
+              <div className="cb-addform">
+                <div className="cb-addrow">
+                  <input
+                    type="date"
+                    value={addDate}
+                    onChange={(e) => setAddDate(e.target.value)}
+                    aria-label="Date"
+                  />
+                  <div className="cb-typeseg">
+                    <button
+                      className={addType === "workout" ? "on" : ""}
+                      onClick={() => setAddType("workout")}
+                    >
+                      Workout
+                    </button>
+                    <button
+                      className={addType === "activity" ? "on" : ""}
+                      onClick={() => setAddType("activity")}
+                    >
+                      Activity
+                    </button>
+                  </div>
+                </div>
+                <div className="cb-addrow">
+                  {addType === "workout" ? (
+                    <select
+                      className="cb-select"
+                      value={addWorkout}
+                      onChange={(e) => setAddWorkout(e.target.value)}
+                      aria-label="Workout day"
+                    >
+                      {Object.entries(PHASES).map(([pk, p]) => (
+                        <optgroup key={pk} label={p.tab}>
+                          {p.days.map((d) => (
+                            <option key={d.key} value={pk + ":" + d.key}>
+                              {d.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      autoFocus
+                      value={addActivity}
+                      placeholder="e.g. Bouldering, 5k run…"
+                      onChange={(e) => setAddActivity(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && addManualEntry()}
+                      aria-label="Activity name"
+                    />
+                  )}
+                  <button className="cb-addgo" onClick={addManualEntry}>
+                    Add
+                  </button>
+                  <button
+                    className="cb-addcancel"
+                    onClick={() => setAddLogOpen(false)}
+                    aria-label="Cancel"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button className="cb-addbtn" onClick={() => setAddLogOpen(true)}>
+                + add a workout or activity (any date)
+              </button>
+            )}
             {log.length === 0 ? (
               <p className="cb-logempty">
                 No sessions yet — hit the button when you finish a workout and it lands here.
@@ -747,7 +975,13 @@ export default function App() {
                 <div className="cb-logitem" key={e.id}>
                   <span className="cb-logdate">{fmtLogDate(e.logged_at)}</span>
                   <span className="cb-logname">{e.day_name}</span>
-                  <span className="cb-logmoves">{(e.exercises || []).length} moves</span>
+                  <span className="cb-logmoves">
+                    {e.phase === "activity"
+                      ? "activity"
+                      : (e.exercises || []).length
+                        ? (e.exercises || []).length + " moves"
+                        : "workout"}
+                  </span>
                   <button
                     className="cb-logdel"
                     onClick={() => deleteLogEntry(e.id)}

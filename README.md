@@ -15,8 +15,6 @@ npm install
 npm run dev
 ```
 
-Note: the local folder path contains a `:` character, which breaks any tool that puts the project directory on `PATH` (PATH is colon-separated on macOS/Linux). That's why the npm scripts call `./node_modules/.bin/vite` directly and `vite.config.js` sets `server.fs.strict: false`. Deployments are unaffected — the repo is cloned to a clean path there.
-
 ## Supabase (training log sync)
 
 1. Create a free project at [supabase.com](https://supabase.com)
