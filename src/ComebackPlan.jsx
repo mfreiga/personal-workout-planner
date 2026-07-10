@@ -129,6 +129,14 @@ const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "S
 
 const byDateDesc = (a, b) => new Date(b.logged_at) - new Date(a.logged_at);
 
+// Monday 00:00 of the week containing d
+const weekStartOf = (d) => {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+  return x;
+};
+
 const CSS = `
 @media (prefers-reduced-motion: no-preference){
   .cb-chev,.cb-check,.cb-tab,.cb-seg-btn{transition:all .18s ease;}
@@ -294,25 +302,60 @@ const CSS = `
 .cb-ssdone-hint{ flex:0 0 auto; color:var(--muted); font-size:10.5px; text-transform:uppercase;
   letter-spacing:.05em; font-weight:700; }
 
-/* Calendar strip */
-.cb-cal{ display:flex; gap:3px; margin:2px 0 10px; }
-.cb-calcol{ display:flex; flex-direction:column; gap:3px; flex:1 1 0; }
-.cb-calcell{ display:block; width:100%; aspect-ratio:1; border-radius:2.5px; padding:0; cursor:pointer;
-  background:var(--ink-soft); border:1px solid var(--line); box-sizing:border-box; }
-.cb-calcell.on{ background:var(--green); border-color:var(--green); }
-.cb-calcell.future{ background:transparent; border-style:dashed; }
-.cb-calmonths{ display:flex; gap:3px; margin-bottom:3px; }
-.cb-calmonths span{ flex:1 1 0; min-width:0; font-size:9px; font-weight:700; letter-spacing:.04em;
-  text-transform:uppercase; color:var(--faint); white-space:nowrap; overflow:visible; }
-
-/* Planner header & stats */
+/* Planner header */
 .cb-planbtn{ display:flex; align-items:center; gap:7px; border:0; background:transparent;
   padding:0; cursor:pointer; }
-.cb-stats{ margin:2px 0 12px; }
-.cb-statrow{ display:flex; justify-content:space-between; gap:10px; padding:7px 2px;
-  border-top:1px solid var(--line); font-size:13px; }
-.cb-statrow .lb{ color:var(--muted); }
-.cb-statrow .vl{ font-weight:700; }
+
+/* Month calendar */
+.cb-mcal{ margin:2px 0 12px; }
+.cb-mhead{ display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.cb-marrow{ border:1px solid var(--line); background:var(--surface); color:var(--muted);
+  cursor:pointer; border-radius:9px; width:36px; height:30px; font-size:15px; line-height:1; }
+.cb-mtitle{ border:0; background:transparent; cursor:pointer; font-family:'Barlow Condensed',sans-serif;
+  text-transform:uppercase; letter-spacing:.05em; font-weight:700; font-size:16px; color:var(--ink); }
+.cb-mdays{ display:flex; gap:3px; margin-bottom:3px; }
+.cb-mdays span{ flex:1 1 0; min-width:0; text-align:center; font-size:9px; font-weight:700;
+  letter-spacing:.05em; color:var(--faint); text-transform:uppercase; }
+.cb-mrow{ display:flex; gap:3px; margin-bottom:3px; }
+.cb-mcell{ flex:1 1 0; min-width:0; height:36px; display:flex; align-items:center; justify-content:center;
+  border:1px solid var(--line); background:var(--ink-soft); border-radius:9px; padding:0; cursor:pointer;
+  font-family:'Inter',sans-serif; font-size:12px; font-weight:600; color:var(--ink); box-sizing:border-box; }
+.cb-mcell.on{ background:var(--green); border-color:var(--green); color:#fff; }
+.cb-mcell.future{ color:var(--faint); background:var(--surface); }
+.cb-mcell.today{ box-shadow:inset 0 0 0 2px var(--red); }
+.cb-mcell.blank{ visibility:hidden; }
+
+/* Tracker page */
+.cb-trackhead{ margin-bottom:12px; }
+.cb-back{ border:1px solid var(--line); background:var(--surface); color:var(--ink);
+  cursor:pointer; border-radius:999px; padding:8px 16px; font-weight:600; font-size:13px; }
+.cb-tiles{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0 14px; }
+.cb-tile{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
+.cb-tile-v{ font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:30px;
+  line-height:1; color:var(--ink); }
+.cb-tile-v small{ font-size:15px; color:var(--muted); font-weight:600; margin-left:3px;
+  font-family:'Barlow Condensed',sans-serif; }
+.cb-tile-l{ margin-top:5px; font-size:10.5px; font-weight:700; letter-spacing:.05em;
+  text-transform:uppercase; color:var(--muted); }
+.cb-hmcard{ padding:14px 14px 12px; margin-bottom:14px; }
+.cb-hmhead{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.cb-hmhead .cb-h{ font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:17px;
+  letter-spacing:.04em; color:var(--ink); }
+.cb-yarrow{ border:1px solid var(--line); background:var(--surface); color:var(--muted);
+  cursor:pointer; border-radius:9px; width:32px; height:28px; line-height:1; }
+.cb-yarrow:disabled{ opacity:.35; cursor:default; }
+.cb-hmcount{ margin-left:auto; font-size:11px; font-weight:700; color:var(--green);
+  background:var(--green-soft); border-radius:999px; padding:3px 9px; text-transform:uppercase;
+  letter-spacing:.03em; }
+.cb-hmmonths{ display:flex; gap:2px; margin-bottom:3px; }
+.cb-hmmonths span{ flex:1 1 0; min-width:0; font-size:8px; font-weight:700; color:var(--faint);
+  text-transform:uppercase; white-space:nowrap; overflow:visible; }
+.cb-hm{ display:flex; gap:2px; }
+.cb-hmcol{ display:flex; flex-direction:column; gap:2px; flex:1 1 0; min-width:0; }
+.cb-hmcell{ display:block; width:100%; aspect-ratio:1; border-radius:1.5px; background:var(--line); }
+.cb-hmcell.on{ background:var(--green); }
+.cb-hmcell.future{ background:var(--ink-soft); }
+.cb-hmcell.out{ visibility:hidden; }
 
 /* Manual add (workout / activity on any date) */
 .cb-addform{ display:flex; flex-direction:column; gap:8px; margin:2px 0 12px; }
@@ -335,6 +378,170 @@ const CSS = `
   outline:2px solid var(--red); outline-offset:2px; }
 `;
 
+function TrackerPage({ log, onBack }) {
+  const now = new Date();
+  const [year, setYear] = useState(now.getFullYear());
+  const trained = new Set(log.map((e) => localDateKey(new Date(e.logged_at))));
+
+  // ---- records & streaks ----
+  const monthCount = log.filter((e) => {
+    const d = new Date(e.logged_at);
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  }).length;
+
+  const weekCounts = {};
+  log.forEach((e) => {
+    const k = localDateKey(weekStartOf(new Date(e.logged_at)));
+    weekCounts[k] = (weekCounts[k] || 0) + 1;
+  });
+  const bestWeek = Object.values(weekCounts).reduce((m, c) => Math.max(m, c), 0);
+
+  // current streak: consecutive weeks with >=1 session; an in-progress empty week doesn't break it
+  let currentStreak = 0;
+  {
+    const ws = weekStartOf(now);
+    if (!weekCounts[localDateKey(ws)]) ws.setDate(ws.getDate() - 7);
+    while (weekCounts[localDateKey(ws)]) {
+      currentStreak++;
+      ws.setDate(ws.getDate() - 7);
+    }
+  }
+
+  // longest streak of consecutive trained weeks, over the whole log
+  const longestStreak = (() => {
+    const keys = Object.keys(weekCounts).sort();
+    let best = 0;
+    let run = 0;
+    let prev = null;
+    keys.forEach((k) => {
+      if (prev) {
+        const next = new Date(prev + "T12:00:00");
+        next.setDate(next.getDate() + 7);
+        run = localDateKey(next) === k ? run + 1 : 1;
+      } else {
+        run = 1;
+      }
+      best = Math.max(best, run);
+      prev = k;
+    });
+    return best;
+  })();
+
+  const monthCounts = {};
+  log.forEach((e) => {
+    const d = new Date(e.logged_at);
+    const k = `${d.getFullYear()}-${d.getMonth()}`;
+    monthCounts[k] = (monthCounts[k] || 0) + 1;
+  });
+  const busiest = Object.entries(monthCounts).sort((a, b) => b[1] - a[1])[0];
+  const busiestLabel = busiest
+    ? `${MONTHS_SHORT[+busiest[0].split("-")[1]]} ${busiest[0].split("-")[0]}`
+    : "—";
+
+  const tiles = [
+    [log.length, "", "Total sessions"],
+    [monthCount, "", "This month"],
+    [currentStreak, "wk", "Current streak"],
+    [longestStreak, "wk", "Longest streak"],
+    [bestWeek, "", "Best week · sessions"],
+    [busiest ? busiest[1] : 0, "", `Busiest · ${busiestLabel}`],
+  ];
+
+  // ---- yearly heatmap (Mon-first columns, like GitHub) ----
+  const hmWeeks = (() => {
+    const end = new Date(year, 11, 31);
+    const cursor = weekStartOf(new Date(year, 0, 1));
+    const weeks = [];
+    while (cursor <= end) {
+      const col = [];
+      for (let i = 0; i < 7; i++) {
+        const key = localDateKey(cursor);
+        col.push({
+          key,
+          on: cursor.getFullYear() === year && trained.has(key),
+          out: cursor.getFullYear() !== year,
+          future: cursor > now,
+        });
+        cursor.setDate(cursor.getDate() + 1);
+      }
+      weeks.push(col);
+    }
+    return weeks;
+  })();
+  const hmMonths = hmWeeks.map((col, i) => {
+    const [yy, mm] = col[6].key.split("-"); // label by the column's Sunday
+    const prev = i > 0 ? +hmWeeks[i - 1][6].key.split("-")[1] : 0;
+    return +yy === year && +mm !== prev ? MONTHS_SHORT[+mm - 1] : "";
+  });
+  const yearCount = log.filter((e) => new Date(e.logged_at).getFullYear() === year).length;
+
+  return (
+    <div>
+      <div className="cb-trackhead">
+        <button className="cb-back" onClick={onBack}>
+          ‹ Back
+        </button>
+      </div>
+      <div className="cb-title">
+        Comeback <span>Tracker</span>
+      </div>
+      <div className="cb-sub">your training, in numbers</div>
+
+      <div className="cb-tiles">
+        {tiles.map(([v, unit, label]) => (
+          <div className="cb-tile" key={label}>
+            <div className="cb-tile-v">
+              {v}
+              {unit && <small>{unit}</small>}
+            </div>
+            <div className="cb-tile-l">{label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="cb-card cb-hmcard">
+        <div className="cb-hmhead">
+          <button className="cb-yarrow" onClick={() => setYear(year - 1)} aria-label="Previous year">
+            ‹
+          </button>
+          <span className="cb-h">{year}</span>
+          <button
+            className="cb-yarrow"
+            onClick={() => setYear(year + 1)}
+            disabled={year >= now.getFullYear()}
+            aria-label="Next year"
+          >
+            ›
+          </button>
+          <span className="cb-hmcount">
+            {yearCount} session{yearCount === 1 ? "" : "s"}
+          </span>
+        </div>
+        <div className="cb-hmmonths" aria-hidden="true">
+          {hmMonths.map((m, i) => (
+            <span key={i}>{m}</span>
+          ))}
+        </div>
+        <div className="cb-hm" aria-label={"Training days in " + year}>
+          {hmWeeks.map((col, wi) => (
+            <div className="cb-hmcol" key={wi}>
+              {col.map((c) => (
+                <span
+                  key={c.key}
+                  title={c.key}
+                  className={
+                    "cb-hmcell" + (c.on ? " on" : "") + (c.out ? " out" : "") + (c.future ? " future" : "")
+                  }
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [data, setData] = useState({
     phase: "ease",
@@ -350,7 +557,13 @@ export default function App() {
   const [log, setLog] = useState([]);
   const [openDone, setOpenDone] = useState({}); // finished supersets manually re-expanded
   const [peek, setPeek] = useState(null); // slotId with exercise photos open
-  const [statsOpen, setStatsOpen] = useState(false);
+  const [view, setView] = useState(
+    typeof window !== "undefined" && window.location.hash === "#tracker" ? "tracker" : "plan"
+  );
+  const [calCursor, setCalCursor] = useState(() => {
+    const n = new Date();
+    return { y: n.getFullYear(), m: n.getMonth() };
+  });
   const [addLogOpen, setAddLogOpen] = useState(false);
   const [addDate, setAddDate] = useState(localDateKey(new Date()));
   const [addType, setAddType] = useState("workout");
@@ -370,6 +583,15 @@ export default function App() {
     }
     setLoaded(true);
   }, []);
+
+  // Hash-based navigation so the phone's back gesture leaves the tracker page
+  useEffect(() => {
+    const onHash = () => setView(window.location.hash === "#tracker" ? "tracker" : "plan");
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  const openTracker = () => (window.location.hash = "tracker");
 
   const persist = (next) => {
     try {
@@ -448,7 +670,7 @@ export default function App() {
           .from("workouts")
           .select("*")
           .order("logged_at", { ascending: false })
-          .limit(100);
+          .limit(1000);
         if (!error && rows) {
           setLog(rows);
           return;
@@ -492,7 +714,9 @@ export default function App() {
     if (supabase) await supabase.from("workouts").delete().eq("id", id);
     const next = log.filter((e) => e.id !== id);
     setLog(next);
-    if (!supabase) localStorage.setItem(LOG_KEY, JSON.stringify(next));
+    // always mirror to local storage — it's the fallback whenever Supabase
+    // is unreachable (or its table missing), so it must not keep stale rows
+    localStorage.setItem(LOG_KEY, JSON.stringify(next));
   };
 
   const fmtLogDate = (iso) =>
@@ -505,33 +729,42 @@ export default function App() {
     return log.filter((e) => new Date(e.logged_at) >= start).length;
   })();
 
-  // Calendar strip: last 12 weeks, Monday-first columns like GitHub's graph
-  const calWeeks = (() => {
+  // Month calendar: Mon-first weeks for the month under calCursor
+  const monthGrid = (() => {
     const trained = new Set(log.map((e) => localDateKey(new Date(e.logged_at))));
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const start = new Date(today);
-    start.setDate(start.getDate() - ((start.getDay() + 6) % 7) - 7 * 11);
+    const { y, m } = calCursor;
+    const end = new Date(y, m + 1, 0); // last day of the month
+    const cursor = weekStartOf(new Date(y, m, 1));
     const weeks = [];
-    for (let w = 0; w < 12; w++) {
-      const col = [];
+    do {
+      const row = [];
       for (let i = 0; i < 7; i++) {
-        const d = new Date(start);
-        d.setDate(start.getDate() + w * 7 + i);
-        const key = localDateKey(d);
-        col.push({ key, on: trained.has(key), future: d > today });
+        row.push({
+          key: localDateKey(cursor),
+          dayNum: cursor.getDate(),
+          inMonth: cursor.getMonth() === m,
+          trained: trained.has(localDateKey(cursor)),
+          today: cursor.getTime() === today.getTime(),
+          future: cursor > today,
+        });
+        cursor.setDate(cursor.getDate() + 1);
       }
-      weeks.push(col);
-    }
+      weeks.push(row);
+    } while (cursor <= end);
     return weeks;
   })();
 
-  // Small month markers above the calendar, where a new month starts
-  const calMonths = calWeeks.map((col, i) => {
-    const m = +col[0].key.split("-")[1];
-    const prev = i > 0 ? +calWeeks[i - 1][0].key.split("-")[1] : 0;
-    return m !== prev ? MONTHS_SHORT[m - 1] : "";
+  const monthLabel = new Date(calCursor.y, calCursor.m, 1).toLocaleDateString("en-GB", {
+    month: "long",
+    year: "numeric",
   });
+  const shiftMonth = (delta) =>
+    setCalCursor(({ y, m }) => {
+      const d = new Date(y, m + delta, 1);
+      return { y: d.getFullYear(), m: d.getMonth() };
+    });
 
   // Suggest the next day in the rotation, based on the last logged workout
   // (activities and other-phase sessions are skipped)
@@ -574,42 +807,6 @@ export default function App() {
     setAddActivity("");
   };
 
-  // Stats shown when tapping the "Planner" title
-  const stats = (() => {
-    const now = new Date();
-    const monthCount = log.filter((e) => {
-      const d = new Date(e.logged_at);
-      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-    }).length;
-    const last84 = log.filter((e) => {
-      const d = new Date(e.logged_at);
-      return d <= now && now - d < 84 * 864e5;
-    }).length;
-    const perWeek = Math.round((last84 / 12) * 10) / 10;
-    const hasWeek = (ws) => {
-      const we = new Date(ws);
-      we.setDate(we.getDate() + 7);
-      return log.some((e) => {
-        const d = new Date(e.logged_at);
-        return d >= ws && d < we;
-      });
-    };
-    const ws = new Date(now);
-    ws.setHours(0, 0, 0, 0);
-    ws.setDate(ws.getDate() - ((ws.getDay() + 6) % 7));
-    // the current week may still be in progress — don't let it break the streak
-    if (!hasWeek(ws)) ws.setDate(ws.getDate() - 7);
-    let streak = 0;
-    while (hasWeek(ws)) {
-      streak++;
-      ws.setDate(ws.getDate() - 7);
-    }
-    const byName = {};
-    log.forEach((e) => (byName[e.day_name] = (byName[e.day_name] || 0) + 1));
-    const top = Object.entries(byName).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    return { total: log.length, monthCount, perWeek, streak, top };
-  })();
-
   if (!loaded) return null;
 
   return (
@@ -617,6 +814,10 @@ export default function App() {
       <style>{CSS}</style>
 
       <div className="cb-wrap">
+        {view === "tracker" ? (
+          <TrackerPage log={log} onBack={() => (window.location.hash = "")} />
+        ) : (
+          <>
         <div className="cb-title">
           Comeback <span>Plan</span>
         </div>
@@ -834,65 +1035,59 @@ export default function App() {
             <div className="cb-loghead">
               <button
                 className="cb-planbtn"
-                onClick={() => setStatsOpen((v) => !v)}
-                aria-expanded={statsOpen}
-                title="Show stats"
+                onClick={openTracker}
+                title="Open tracker"
               >
                 <span className="cb-h">Planner</span>
-                <span className={"cb-chev" + (statsOpen ? " open" : "")}>▼</span>
+                <span className="cb-chev">›</span>
               </button>
               <span className="cb-logcount">{weekCount} this week</span>
             </div>
-            {statsOpen && (
-              <div className="cb-stats">
-                <div className="cb-statrow">
-                  <span className="lb">Total sessions</span>
-                  <span className="vl">{stats.total}</span>
-                </div>
-                <div className="cb-statrow">
-                  <span className="lb">This month</span>
-                  <span className="vl">{stats.monthCount}</span>
-                </div>
-                <div className="cb-statrow">
-                  <span className="lb">Per week (12-week avg)</span>
-                  <span className="vl">{stats.perWeek}</span>
-                </div>
-                <div className="cb-statrow">
-                  <span className="lb">Week streak</span>
-                  <span className="vl">{stats.streak}</span>
-                </div>
-                {stats.top.length > 0 && <div className="cb-wlabel">Most logged</div>}
-                {stats.top.map(([n, c]) => (
-                  <div className="cb-statrow" key={n}>
-                    <span className="lb">{n}</span>
-                    <span className="vl">× {c}</span>
-                  </div>
-                ))}
-              </div>
-            )}
             <button className="cb-logbtn" onClick={logSession}>
               Log this session · {day.name}
             </button>
-            <div className="cb-calmonths" aria-hidden="true">
-              {calMonths.map((m, i) => (
-                <span key={i}>{m}</span>
-              ))}
-            </div>
-            <div className="cb-cal" aria-label="Training calendar, last 12 weeks">
-              {calWeeks.map((col, wi) => (
-                <div className="cb-calcol" key={wi}>
-                  {col.map((c) => (
-                    <button
-                      key={c.key}
-                      title={c.key}
-                      aria-label={"Add entry on " + c.key}
-                      className={"cb-calcell" + (c.on ? " on" : "") + (c.future ? " future" : "")}
-                      onClick={() => {
-                        setAddDate(c.key);
-                        setAddLogOpen(true);
-                      }}
-                    />
-                  ))}
+            <div className="cb-mcal">
+              <div className="cb-mhead">
+                <button className="cb-marrow" onClick={() => shiftMonth(-1)} aria-label="Previous month">
+                  ‹
+                </button>
+                <button className="cb-mtitle" onClick={openTracker} title="Open tracker">
+                  {monthLabel}
+                </button>
+                <button className="cb-marrow" onClick={() => shiftMonth(1)} aria-label="Next month">
+                  ›
+                </button>
+              </div>
+              <div className="cb-mdays" aria-hidden="true">
+                {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
+                  <span key={i}>{d}</span>
+                ))}
+              </div>
+              {monthGrid.map((row, wi) => (
+                <div className="cb-mrow" key={wi}>
+                  {row.map((c) =>
+                    c.inMonth ? (
+                      <button
+                        key={c.key}
+                        title={c.key}
+                        aria-label={"Add entry on " + c.key}
+                        className={
+                          "cb-mcell" +
+                          (c.trained ? " on" : "") +
+                          (c.today ? " today" : "") +
+                          (c.future ? " future" : "")
+                        }
+                        onClick={() => {
+                          setAddDate(c.key);
+                          setAddLogOpen(true);
+                        }}
+                      >
+                        {c.dayNum}
+                      </button>
+                    ) : (
+                      <span className="cb-mcell blank" key={c.key} />
+                    )
+                  )}
                 </div>
               ))}
             </div>
@@ -1015,6 +1210,8 @@ export default function App() {
             honest, and stop anything that causes sharp pain.
           </div>
         </div>
+          </>
+        )}
       </div>
     </div>
   );
