@@ -21,6 +21,17 @@ npm run dev
 2. Open the SQL Editor and run [`supabase-setup.sql`](supabase-setup.sql)
 3. Copy `.env.example` to `.env` and fill in the Project URL and anon key (Project Settings → API)
 
+## Make your own copy (different workouts, same app)
+
+Everything personal lives in [`src/plan.js`](src/plan.js) — app name, phases, workout days, supersets, rep ranges, swap menus, warm-ups. To create a version for someone else:
+
+1. Copy this repo
+2. Rewrite `src/plan.js` with their plan (keep the same structure)
+3. Give them their own Supabase project (steps above) and their own `.env`
+4. Deploy to their own Netlify site
+
+Optionally extend `src/exerciseImages.js` so their exercises get photos too.
+
 ## Deploy (Netlify)
 
 - Build command: `npm run build`
