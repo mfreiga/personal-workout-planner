@@ -6,9 +6,9 @@
 
 // App branding: title renders as APP.name[0] + accented APP.name[1]
 export const APP = {
-  name: ["Comeback", "Plan"],
+  name: ["Workout", "Planner"],
   sub: "Full gym · supersets · ~60 min a session",
-  trackerName: ["Comeback", "Tracker"],
+  trackerName: ["Workout", "Tracker"],
   trackerSub: "your training, in numbers",
 };
 

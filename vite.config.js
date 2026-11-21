@@ -9,9 +9,9 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg", "apple-touch-icon.png"],
       manifest: {
-        name: "Comeback Plan",
-        short_name: "Comeback",
-        description: "Superset-based training tracker",
+        name: "Workout Planner",
+        short_name: "Workout Planner",
+        description: "Personal workout planner & tracker",
         theme_color: "#EEF0F2",
         background_color: "#EEF0F2",
         display: "standalone",
