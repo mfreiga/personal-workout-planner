@@ -1,8 +1,6 @@
-# Comeback Plan 🏋️
-
 Personal workout web app — just for me to train and track my progress.
 
-A superset-based training tracker: two phases (Ease-in full-body, Build upper/lower split), swappable exercises that stay locked to their muscle role so coverage never drifts, warm-up checklists, and a training log of every completed session.
+A superset-based training tracker: two phases (Ease-in full-body, Build upper/lower split), swappable exercises that stay locked to their muscle role so coverage never drifts, warm-up checklists, and a training log of every completed session. has photos but you can take skeleton and update the workouts(explained below how) . also has a small database so the logs are saved on all devices. 
 
 ## Stack
 
@@ -40,4 +38,4 @@ Optionally extend `src/exerciseImages.js` so their exercises get photos too.
 
 ---
 
-Built with [Claude Code](https://claude.com/claude-code).
+
